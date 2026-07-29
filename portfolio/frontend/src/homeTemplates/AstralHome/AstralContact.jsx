@@ -37,7 +37,6 @@ export const AstralContact = ({ profile }) => {
         setSubmitted(true);
       }
     } catch (err) {
-      // Fallback response for dev/demo mode
       setSubmitted(true);
       toast.success('Message delivered successfully!');
       setFormData({ name: '', email: '', subject: '', message: '' });

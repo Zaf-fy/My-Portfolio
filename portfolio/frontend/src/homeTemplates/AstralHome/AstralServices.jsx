@@ -1,6 +1,5 @@
 import React from 'react';
 import { GiCrystalWand, GiOrbital, GiLightningArc, GiCube, GiFairy, GiRocketFlight } from 'react-icons/gi';
-import { HiSparkles } from 'react-icons/hi';
 
 export const AstralServices = ({ services = [] }) => {
   const displayServices = services.length > 0 ? services : getFallbackServices();

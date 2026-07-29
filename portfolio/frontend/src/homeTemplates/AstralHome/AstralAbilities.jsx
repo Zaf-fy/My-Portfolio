@@ -15,7 +15,6 @@ export const AstralAbilities = ({ skills = [] }) => {
 
   const [activeCategory, setActiveCategory] = useState('frontend');
 
-  // Filter skills based on selected category or fallback
   const getFilteredSkills = () => {
     if (!skills || skills.length === 0) {
       return getFallbackSkills(activeCategory);
@@ -69,7 +68,7 @@ export const AstralAbilities = ({ skills = [] }) => {
               {/* Orbital Category Nodes */}
               {categories.map((cat, idx) => {
                 const angle = (idx * (360 / categories.length) - 90) * (Math.PI / 180);
-                const radius = 135; // radius in px
+                const radius = 135;
                 const x = Math.round(radius * Math.cos(angle));
                 const y = Math.round(radius * Math.sin(angle));
 

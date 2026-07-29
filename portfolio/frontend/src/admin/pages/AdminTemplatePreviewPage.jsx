@@ -5,7 +5,7 @@ import { HomeTemplateRenderer } from '../../homeTemplates/HomeTemplateRenderer';
 import { useHomePageData } from '../../hooks/useHomePageData';
 import { PageLoader } from '../../components/common/PageLoader';
 import { HiArrowLeft, HiDesktopComputer, HiDeviceTablet, HiDeviceMobile, HiCheckCircle, HiSun, HiMoon } from 'react-icons/hi';
-import api from '../../services/api';
+import { publishHomepageTemplateApi } from '../services/adminApi';
 import toast from 'react-hot-toast';
 
 export const AdminTemplatePreviewPage = () => {
@@ -28,7 +28,7 @@ export const AdminTemplatePreviewPage = () => {
   const handlePublishCurrent = async () => {
     setPublishing(true);
     try {
-      const res = await api.post('/admin/homepage-template/publish', { template: targetTemplate });
+      const res = await publishHomepageTemplateApi(targetTemplate);
       if (res?.success) {
         toast.success(`Published "${targetTemplate}" template!`);
         navigate('/admin/homepage-template');

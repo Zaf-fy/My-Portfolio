@@ -5,7 +5,12 @@ import { HomepageTemplateCard } from '../components/homepageTemplates/HomepageTe
 import { TemplatePublishDialog } from '../components/homepageTemplates/TemplatePublishDialog';
 import { TemplateRestoreDialog } from '../components/homepageTemplates/TemplateRestoreDialog';
 import { useAdminAuth } from '../context/AdminAuthContext';
-import api from '../../services/api';
+import {
+  fetchAdminHomepageTemplateApi,
+  updateHomepageTemplateDraftApi,
+  publishHomepageTemplateApi,
+  restoreHomepageTemplateApi
+} from '../services/adminApi';
 import toast from 'react-hot-toast';
 import { HiTemplate, HiRefresh, HiExternalLink, HiCheckCircle } from 'react-icons/hi';
 
@@ -26,7 +31,7 @@ export const AdminHomepageTemplatePage = () => {
 
   const loadData = async () => {
     try {
-      const res = await api.get('/admin/homepage-template');
+      const res = await fetchAdminHomepageTemplateApi();
       if (res?.success) {
         setData(res.data);
       }
@@ -43,7 +48,7 @@ export const AdminHomepageTemplatePage = () => {
 
   const handleSaveDraft = async (templateId) => {
     try {
-      const res = await api.patch('/admin/homepage-template/draft', { template: templateId });
+      const res = await updateHomepageTemplateDraftApi(templateId);
       if (res?.success) {
         toast.success(`Saved "${templateId}" as draft.`);
         loadData();
@@ -57,7 +62,7 @@ export const AdminHomepageTemplatePage = () => {
     if (!publishTarget) return;
     setPublishing(true);
     try {
-      const res = await api.post('/admin/homepage-template/publish', { template: publishTarget });
+      const res = await publishHomepageTemplateApi(publishTarget);
       if (res?.success) {
         toast.success(`Published "${publishTarget}" homepage template successfully!`);
         setPublishTarget(null);
@@ -73,7 +78,7 @@ export const AdminHomepageTemplatePage = () => {
   const handleConfirmRestore = async () => {
     setRestoring(true);
     try {
-      const res = await api.post('/admin/homepage-template/restore');
+      const res = await restoreHomepageTemplateApi();
       if (res?.success) {
         toast.success(`Restored homepage template to "${res.data.activeTemplate}"!`);
         setShowRestoreModal(false);

@@ -160,4 +160,10 @@ export const toggleAdminTeamStatusApi = (id) => adminApi.patch(`/admins/${id}/st
 export const resetAdminTeamPasswordApi = (id, newPassword) => adminApi.post(`/admins/${id}/reset-password`, { newPassword });
 export const deleteAdminTeamApi = (id) => adminApi.delete(`/admins/${id}`);
 
+// Homepage Template APIs
+export const fetchAdminHomepageTemplateApi = () => adminApi.get('/homepage-template');
+export const updateHomepageTemplateDraftApi = (template) => adminApi.patch('/homepage-template/draft', { template });
+export const publishHomepageTemplateApi = (template) => adminApi.post('/homepage-template/publish', { template });
+export const restoreHomepageTemplateApi = () => adminApi.post('/homepage-template/restore');
+
 export default adminApi;

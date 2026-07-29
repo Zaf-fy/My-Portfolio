@@ -96,18 +96,6 @@
   animation: astralPulseGlow 4s ease-in-out infinite;
 }
 
-/* Elemental Wheel Positioning */
-.astral-element-node {
-  transition: all 0.4s ease;
-  cursor: pointer;
-}
-
-.astral-element-node:hover,
-.astral-element-node.active {
-  filter: drop-shadow(0 0 12px var(--astral-accent));
-  transform: scale(1.15);
-}
-
 /* Custom Scrollbar for Astral Theme */
 .astral-realm-container::-webkit-scrollbar {
   width: 8px;

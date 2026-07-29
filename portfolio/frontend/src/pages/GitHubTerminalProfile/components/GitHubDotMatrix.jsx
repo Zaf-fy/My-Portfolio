@@ -1,429 +1,694 @@
 import React, { useRef, useEffect, useState } from 'react';
 
-export const GitHubDotMatrix = ({ avatarUrl }) => {
+// ==================================================
+// CONFIGURATION & CONSTANTS
+// ==================================================
+const TARGET_KEYS = {
+  CODE: 'CODE',
+  REACT: 'REACT',
+  NODE_JS: 'NODE_JS',
+  GITHUB: 'GITHUB',
+};
+
+const STAGE_CONFIG = {
+  [TARGET_KEYS.CODE]: {
+    label: 'VISUAL_MAP :: CODE',
+    status: '> identity.jsx_compiled',
+  },
+  [TARGET_KEYS.REACT]: {
+    label: 'VISUAL_MAP :: REACT',
+    status: '> react_runtime_active',
+  },
+  [TARGET_KEYS.NODE_JS]: {
+    label: 'VISUAL_MAP :: NODE_JS',
+    status: '> node_backend_active',
+  },
+  [TARGET_KEYS.GITHUB]: {
+    label: 'VISUAL_MAP :: GITHUB',
+    status: '> github_sync_online',
+  },
+};
+
+// Animation Timings (ms)
+const HOLD_DURATION = 2400;  // Symbol hold duration
+const MORPH_DURATION = 1200; // Smooth morph transition duration
+
+// Target Centring Padding & Scale Configuration
+const TARGET_PADDING = {
+  symbol: { horizontal: 50, vertical: 50, scale: 0.75 },
+};
+
+// Visual Offsets to ensure exact geometric centring for asymmetrical shapes
+const TARGET_VISUAL_OFFSETS = {
+  [TARGET_KEYS.CODE]: { x: 0, y: 0 },
+  [TARGET_KEYS.REACT]: { x: 0, y: 0 },
+  [TARGET_KEYS.NODE_JS]: { x: 0, y: 0 },
+  [TARGET_KEYS.GITHUB]: { x: 0, y: 0 },
+};
+
+const isDev = process.env.NODE_ENV !== 'production';
+
+const devLog = (...args) => {
+  if (isDev) {
+    console.log('[DotMatrix Engine]', ...args);
+  }
+};
+
+// Math Helpers
+function clamp(val, min, max) {
+  return Math.max(min, Math.min(max, val));
+}
+
+function lerp(start, end, progress) {
+  return start + (end - start) * progress;
+}
+
+function easeInOutCubic(t) {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+function deterministicWave(idx) {
+  return Math.sin(idx * 12.9898) * 0.5 + Math.cos(idx * 4.1414) * 0.5;
+}
+
+const getDeviceParticleCount = (width) => {
+  if (width >= 1024) return 1600; // Desktop
+  if (width >= 640) return 1100;  // Tablet
+  return 700;                     // Mobile
+};
+
+// ==================================================
+// OFFSCREEN CANVAS SAMPLING UTILITIES
+// ==================================================
+const createOffscreenCanvas = (w = 512, h = 512) => {
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  return { canvas, ctx, w, h };
+};
+
+const samplePixels = (ctx, w, h, step = 6) => {
+  const imgData = ctx.getImageData(0, 0, w, h);
+  const data = imgData.data;
+  const pts = [];
+
+  for (let y = 0; y < h; y += step) {
+    for (let x = 0; x < w; x += step) {
+      const idx = (y * w + x) * 4;
+      const r = data[idx];
+      const g = data[idx + 1];
+      const b = data[idx + 2];
+      const a = data[idx + 3];
+
+      if (a > 25) {
+        const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+        pts.push({
+          x,
+          y,
+          r,
+          g,
+          b,
+          alpha: a / 255,
+          radius: 1.8,
+          isEdge: lum > 0.4,
+        });
+      }
+    }
+  }
+  return pts;
+};
+
+// ==================================================
+// LOCAL SYMBOL TARGET GENERATORS (512 x 512 Source Size)
+// ==================================================
+
+// 1. CODE SYMBOL (</>)
+const generateCodeTarget = () => {
+  const { ctx, w, h } = createOffscreenCanvas(512, 512);
+  ctx.strokeStyle = '#a855f7';
+  ctx.lineWidth = 26;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  // <
+  ctx.beginPath();
+  ctx.moveTo(170, 180);
+  ctx.lineTo(80, 256);
+  ctx.lineTo(170, 332);
+  ctx.stroke();
+
+  // /
+  ctx.beginPath();
+  ctx.moveTo(300, 130);
+  ctx.lineTo(212, 382);
+  ctx.stroke();
+
+  // >
+  ctx.beginPath();
+  ctx.moveTo(342, 180);
+  ctx.lineTo(432, 256);
+  ctx.lineTo(342, 332);
+  ctx.stroke();
+
+  return samplePixels(ctx, w, h, 6);
+};
+
+// 2. REACT ATOM SYMBOL
+const generateReactTarget = () => {
+  const { ctx, w, h } = createOffscreenCanvas(512, 512);
+
+  // Center Nucleus
+  ctx.fillStyle = '#22d3ee';
+  ctx.beginPath();
+  ctx.arc(256, 256, 26, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 3 Orbits
+  ctx.strokeStyle = '#22d3ee';
+  ctx.lineWidth = 16;
+
+  const orbitAngles = [0, Math.PI / 3, (Math.PI * 2) / 3];
+  orbitAngles.forEach((angle) => {
+    ctx.save();
+    ctx.translate(256, 256);
+    ctx.rotate(angle);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 185, 70, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  return samplePixels(ctx, w, h, 6);
+};
+
+// 3. NODE.JS SYMBOL (Hexagon + Text)
+const generateNodeJsTarget = () => {
+  const { ctx, w, h } = createOffscreenCanvas(512, 512);
+
+  // Hexagon
+  ctx.strokeStyle = '#22c55e';
+  ctx.lineWidth = 20;
+  ctx.beginPath();
+  const radius = 185;
+  for (let i = 0; i < 6; i++) {
+    const angle = (Math.PI / 3) * i;
+    const x = 256 + radius * Math.cos(angle);
+    const y = 256 + radius * Math.sin(angle);
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.stroke();
+
+  // Text
+  ctx.fillStyle = '#4ade80';
+  ctx.font = 'bold 84px monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('NODE', 256, 256);
+
+  return samplePixels(ctx, w, h, 6);
+};
+
+// 4. GITHUB SYMBOL (Git branch mark)
+const generateGitHubTarget = () => {
+  const { ctx, w, h } = createOffscreenCanvas(512, 512);
+
+  ctx.strokeStyle = '#c084fc';
+  ctx.fillStyle = '#c084fc';
+  ctx.lineWidth = 22;
+
+  // Trunk
+  ctx.beginPath();
+  ctx.moveTo(190, 100);
+  ctx.lineTo(190, 412);
+  ctx.stroke();
+
+  // Branch
+  ctx.beginPath();
+  ctx.moveTo(190, 280);
+  ctx.bezierCurveTo(190, 210, 310, 240, 322, 150);
+  ctx.stroke();
+
+  const drawNodeCircle = (cx, cy) => {
+    ctx.beginPath();
+    ctx.arc(cx, cy, 30, 0, Math.PI * 2);
+    ctx.fill();
+  };
+
+  drawNodeCircle(190, 120);
+  drawNodeCircle(190, 390);
+  drawNodeCircle(322, 150);
+
+  return samplePixels(ctx, w, h, 6);
+};
+
+// ==================================================
+// CENTRING & NORMALIZATION (Real Non-Empty Bounding Box)
+// ==================================================
+const normalizeAndCenterTarget = (
+  rawPoints,
+  viewport,
+  particleCount = 1600,
+  visualOffset = { x: 0, y: 0 }
+) => {
+  const vpWidth = viewport.width;
+  const vpHeight = viewport.height;
+  const paddingConfig = TARGET_PADDING.symbol;
+
+  const horizPadding = paddingConfig.horizontal;
+  const vertPadding = paddingConfig.vertical;
+  const targetScaleFactor = paddingConfig.scale;
+
+  if (!rawPoints || rawPoints.length === 0) {
+    const pts = [];
+    const side = Math.ceil(Math.sqrt(particleCount));
+    const availW = vpWidth - horizPadding * 2;
+    const availH = vpHeight - vertPadding * 2;
+    const stepX = availW / side;
+    const stepY = availH / side;
+
+    for (let i = 0; i < particleCount; i++) {
+      const gx = i % side;
+      const gy = Math.floor(i / side);
+      pts.push({
+        x: horizPadding + gx * stepX + stepX / 2,
+        y: vertPadding + gy * stepY + stepY / 2,
+        r: 34, g: 211, b: 238, alpha: 0.8, radius: 1.8
+      });
+    }
+    return pts;
+  }
+
+  // 1. Real non-empty point bounds
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (let i = 0; i < rawPoints.length; i++) {
+    const pt = rawPoints[i];
+    if (pt.x < minX) minX = pt.x;
+    if (pt.x > maxX) maxX = pt.x;
+    if (pt.y < minY) minY = pt.y;
+    if (pt.y > maxY) maxY = pt.y;
+  }
+
+  const sourceWidth = Math.max(maxX - minX, 1);
+  const sourceHeight = Math.max(maxY - minY, 1);
+
+  // 2. Available target area
+  const availableWidth = Math.max(vpWidth - horizPadding * 2, 10);
+  const availableHeight = Math.max(vpHeight - vertPadding * 2, 10);
+
+  // 3. Uniform scale factor
+  const scale = Math.min(availableWidth / sourceWidth, availableHeight / sourceHeight) * targetScaleFactor;
+
+  // 4. Source center vs Viewport center
+  const sourceCenterX = (minX + maxX) / 2;
+  const sourceCenterY = (minY + maxY) / 2;
+  const viewportCenterX = vpWidth / 2;
+  const viewportCenterY = vpHeight / 2;
+
+  // 5. Transform & center every point
+  const centeredPoints = [];
+  const rawLen = rawPoints.length;
+
+  for (let i = 0; i < particleCount; i++) {
+    const pt = rawLen <= particleCount ? rawPoints[i % rawLen] : rawPoints[Math.floor(i * (rawLen / particleCount))];
+    const jitterX = rawLen <= particleCount ? deterministicWave(i) * 0.7 : 0;
+    const jitterY = rawLen <= particleCount ? deterministicWave(i * 2) * 0.7 : 0;
+
+    const newX = (pt.x - sourceCenterX) * scale + viewportCenterX + (visualOffset.x || 0) + jitterX;
+    const newY = (pt.y - sourceCenterY) * scale + viewportCenterY + (visualOffset.y || 0) + jitterY;
+
+    centeredPoints.push({
+      x: clamp(newX, 4, vpWidth - 4),
+      y: clamp(newY, 4, vpHeight - 4),
+      r: pt.r,
+      g: pt.g,
+      b: pt.b,
+      alpha: pt.alpha ?? 1.0,
+      radius: clamp((pt.radius || 1.8) * Math.min(scale, 1.2), 0.8, 3.2),
+      isEdge: pt.isEdge || false,
+    });
+  }
+
+  return centeredPoints;
+};
+
+// ==================================================
+// MAIN COMPONENT
+// ==================================================
+export const GitHubDotMatrix = ({ forceAnimation = true, debugTargets = false }) => {
   const containerRef = useRef(null);
   const canvasRef = useRef(null);
 
-  const [activeLabel, setActiveLabel] = useState('CYBER_STREAM_SCAN');
-  const [loading, setLoading] = useState(true);
+  const [activeLabel, setActiveLabel] = useState(STAGE_CONFIG[TARGET_KEYS.CODE].label);
+  const [statusMessage, setStatusMessage] = useState(STAGE_CONFIG[TARGET_KEYS.CODE].status);
 
-  const stateRef = useRef({
-    stage: -1, // -1: MATRIX_SCAN_ENTRANCE, 0: PORTRAIT, 1: CODE, 2: REACT, 3: NODE_JS, 4: MONGODB, 5: GITHUB, 6: EXPRESS, 7: SYSTEM
-    holdTimer: 0,
-    morphProgress: 0,
-    isMorphing: false,
-    dots: [],
-    targets: {
-      portrait: [],
-      code: [],
-      react: [],
-      node: [],
-      mongodb: [],
-      github: [],
-      express: [],
-      system: []
-    }
-  });
+  // React StrictMode & Lifecycle Refs
+  const mountedRef = useRef(true);
+  const initializationIdRef = useRef(0);
+  const animationFrameRef = useRef(null);
 
-  const animFrameRef = useRef(null);
+  // State Machine Refs
+  const particlesRef = useRef([]);
+  const targetsRef = useRef([]);
+  const currentTargetIndexRef = useRef(0);
+  const currentPhaseRef = useRef('HOLDING'); // 'HOLDING' or 'MORPHING'
+  const phaseStartTimeRef = useRef(0);
+  const isPausedRef = useRef(false);
+  const pauseStartTimeRef = useRef(0);
+  const canvasSizeRef = useRef({ cssW: 340, cssH: 340, dpr: 1 });
 
   useEffect(() => {
-    if (!avatarUrl || !containerRef.current || !canvasRef.current) return;
+    mountedRef.current = true;
+    const initId = ++initializationIdRef.current;
+    devLog('Component mounted. Init ID:', initId);
 
-    let isCancelled = false;
-    setLoading(true);
+    if (!containerRef.current || !canvasRef.current) return;
 
     const container = containerRef.current;
     const canvas = canvasRef.current;
     const ctx = canvas.getContext('2d');
 
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.src = avatarUrl;
-
-    const processTargets = () => {
-      if (isCancelled) return;
-
+    // Update Dimensions
+    const updateDimensions = () => {
       const rect = container.getBoundingClientRect();
-      const width = Math.floor(rect.width);
-      const height = Math.floor(rect.height);
+      const cssW = Math.floor(rect.width) || container.clientWidth || 340;
+      const cssH = Math.floor(rect.height) || container.clientHeight || 340;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-      if (width === 0 || height === 0) return;
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
+      canvas.style.width = `${cssW}px`;
+      canvas.style.height = `${cssH}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = width * dpr;
-      canvas.height = height * dpr;
-      ctx.scale(dpr, dpr);
-
-      const safePadding = 2;
-      const drawW = width - safePadding * 2;
-      const drawH = height - safePadding * 2;
-
-      // --------------------------------------------------
-      // 1. ULTRA-HIGH DEFINITION 180-COL MICRO-DOT MATRIX (CRYSTAL CLEAR PNG LOOK)
-      // --------------------------------------------------
-      const sampleSize = 1200;
-      const sampleCanvas = document.createElement('canvas');
-      sampleCanvas.width = sampleSize;
-      sampleCanvas.height = sampleSize;
-      const sampleCtx = sampleCanvas.getContext('2d');
-
-      const imgAspect = img.width / img.height;
-      let sw = img.width, sh = img.height, sx = 0, sy = 0;
-      if (imgAspect > 1) {
-        sw = img.height;
-        sx = (img.width - sw) / 2;
-      } else {
-        sh = img.width;
-        sy = (img.height - sh) / 2;
-      }
-      sampleCtx.drawImage(img, sx, sy, sw, sh, 0, 0, sampleSize, sampleSize);
-
-      // 180-column micro-dot matrix for crystal clear photo detail
-      const gridCols = 180;
-      const gridRows = Math.floor(gridCols * (drawH / drawW));
-      const stepX = drawW / gridCols;
-      const stepY = drawH / gridRows;
-      const sampleStep = sampleSize / gridCols;
-
-      const imgData = sampleCtx.getImageData(0, 0, sampleSize, sampleSize);
-      const data = imgData.data;
-
-      const portraitTargets = [];
-
-      for (let y = 0; y < gridRows; y++) {
-        for (let x = 0; x < gridCols; x++) {
-          const px = Math.floor(x * sampleStep + sampleStep / 2);
-          const py = Math.floor((y / gridRows) * sampleSize + sampleStep / 2);
-          const idx = (py * sampleSize + px) * 4;
-
-          const r = data[idx];
-          const g = data[idx + 1];
-          const b = data[idx + 2];
-          const a = data[idx + 3];
-
-          if (a < 10) continue;
-
-          // Micro dot radius with slight overlap to prevent light-background grid mesh lines
-          const microRadius = (stepX / 2) * 1.32;
-
-          portraitTargets.push({
-            x: safePadding + x * stepX + stepX / 2,
-            y: safePadding + y * stepY + stepY / 2,
-            r,
-            g,
-            b,
-            radius: microRadius,
-            row: y,
-            col: x
-          });
-        }
-      }
-
-      const targetCount = portraitTargets.length;
-
-      // Fast Target Normalizer for Symbols
-      const createSymbolTargets = (rawPoints, colorRGB) => {
-        const result = [];
-        const pLen = rawPoints.length;
-        if (pLen === 0) return portraitTargets;
-
-        for (let i = 0; i < targetCount; i++) {
-          const pt = rawPoints[i % pLen];
-          result.push({
-            x: safePadding + (pt.x / 100) * drawW,
-            y: safePadding + (pt.y / 100) * drawH,
-            r: colorRGB.r,
-            g: colorRGB.g,
-            b: colorRGB.b,
-            radius: (stepX / 2) * 1.4
-          });
-        }
-        return result;
-      };
-
-      // 2. CODE TARGET (</>)
-      const ptsCode = [];
-      for (let t = 0; t <= 1; t += 0.01) {
-        ptsCode.push({ x: 30 - t * 18, y: 35 + t * 15 });
-        ptsCode.push({ x: 12 + t * 18, y: 50 + t * 15 });
-        ptsCode.push({ x: 58 - t * 16, y: 25 + t * 50 });
-        ptsCode.push({ x: 70 + t * 18, y: 35 + t * 15 });
-        ptsCode.push({ x: 88 - t * 18, y: 50 + t * 15 });
-      }
-
-      // 3. REACT TARGET (Atom)
-      const ptsReact = [];
-      for (let a = 0; a < Math.PI * 2; a += 0.02) {
-        ptsReact.push({ x: 50 + Math.cos(a) * 36, y: 50 + Math.sin(a) * 14 });
-        const x2 = Math.cos(a) * 36, y2 = Math.sin(a) * 14;
-        const rad60 = Math.PI / 3;
-        ptsReact.push({ x: 50 + (x2 * Math.cos(rad60) - y2 * Math.sin(rad60)), y: 50 + (x2 * Math.sin(rad60) + y2 * Math.cos(rad60)) });
-        const rad120 = (Math.PI * 2) / 3;
-        ptsReact.push({ x: 50 + (x2 * Math.cos(rad120) - y2 * Math.sin(rad120)), y: 50 + (x2 * Math.sin(rad120) + y2 * Math.cos(rad120)) });
-      }
-
-      // 4. NODE_JS TARGET (Hexagon)
-      const ptsNode = [];
-      for (let i = 0; i < 6; i++) {
-        const a1 = (Math.PI / 3) * i - Math.PI / 6;
-        const a2 = (Math.PI / 3) * (i + 1) - Math.PI / 6;
-        const x1 = 50 + Math.cos(a1) * 35, y1 = 50 + Math.sin(a1) * 35;
-        const x2 = 50 + Math.cos(a2) * 35, y2 = 50 + Math.sin(a2) * 35;
-        for (let t = 0; t <= 1; t += 0.015) {
-          ptsNode.push({ x: x1 + (x2 - x1) * t, y: y1 + (y2 - y1) * t });
-        }
-      }
-
-      // 5. MONGODB TARGET (Database Cylinder)
-      const ptsMongo = [];
-      for (let a = 0; a < Math.PI * 2; a += 0.03) {
-        ptsMongo.push({ x: 50 + Math.cos(a) * 30, y: 25 + Math.sin(a) * 8 });
-        if (a <= Math.PI) {
-          ptsMongo.push({ x: 50 + Math.cos(a) * 30, y: 50 + Math.sin(a) * 8 });
-          ptsMongo.push({ x: 50 + Math.cos(a) * 30, y: 75 + Math.sin(a) * 8 });
-        }
-      }
-      for (let t = 0; t <= 1; t += 0.015) {
-        ptsMongo.push({ x: 20, y: 25 + t * 50 });
-        ptsMongo.push({ x: 80, y: 25 + t * 50 });
-      }
-
-      // 6. GITHUB TARGET (Octocat Badge)
-      const ptsGithub = [];
-      for (let a = 0; a < Math.PI * 2; a += 0.015) {
-        ptsGithub.push({ x: 50 + Math.cos(a) * 36, y: 50 + Math.sin(a) * 36 });
-      }
-      for (let a = 0; a < Math.PI * 2; a += 0.06) {
-        ptsGithub.push({ x: 50 + Math.cos(a) * 10, y: 35 + Math.sin(a) * 10 });
-        ptsGithub.push({ x: 38 + Math.cos(a) * 7, y: 64 + Math.sin(a) * 7 });
-        ptsGithub.push({ x: 62 + Math.cos(a) * 7, y: 64 + Math.sin(a) * 7 });
-      }
-
-      // 7. EXPRESS TARGET (Lightning Bolt)
-      const ptsExpress = [];
-      const bolt = [
-        { x: 55, y: 20 }, { x: 35, y: 52 }, { x: 52, y: 52 },
-        { x: 45, y: 80 }, { x: 70, y: 46 }, { x: 52, y: 46 }, { x: 55, y: 20 }
-      ];
-      for (let i = 0; i < bolt.length - 1; i++) {
-        const p1 = bolt[i], p2 = bolt[i + 1];
-        for (let t = 0; t <= 1; t += 0.015) {
-          ptsExpress.push({ x: p1.x + (p2.x - p1.x) * t, y: p1.y + (p2.y - p1.y) * t });
-        }
-      }
-
-      // 8. SYSTEM TARGET (Core Rings)
-      const ptsSystem = [];
-      for (let a = 0; a < Math.PI * 2; a += 0.03) {
-        ptsSystem.push({ x: 35 + Math.cos(a) * 16, y: 46 + Math.sin(a) * 16 });
-        ptsSystem.push({ x: 65 + Math.cos(a) * 16, y: 46 + Math.sin(a) * 16 });
-        ptsSystem.push({ x: 50 + Math.cos(a) * 14, y: 64 + Math.sin(a) * 14 });
-      }
-
-      stateRef.current.targets = {
-        portrait: portraitTargets,
-        code: createSymbolTargets(ptsCode, { r: 168, g: 85, b: 247 }),
-        react: createSymbolTargets(ptsReact, { r: 34, g: 211, b: 238 }),
-        node: createSymbolTargets(ptsNode, { r: 34, g: 197, b: 94 }),
-        mongodb: createSymbolTargets(ptsMongo, { r: 16, g: 185, b: 129 }),
-        github: createSymbolTargets(ptsGithub, { r: 215, g: 131, b: 255 }),
-        express: createSymbolTargets(ptsExpress, { r: 244, g: 114, b: 182 }),
-        system: createSymbolTargets(ptsSystem, { r: 192, g: 132, b: 252 })
-      };
-
-      stateRef.current.dots = portraitTargets.map((pt) => ({ ...pt }));
-      stateRef.current.stage = -1; // Cyber Digital Vortex Wave Entrance
-      stateRef.current.holdTimer = 0;
-      stateRef.current.isMorphing = false;
-      stateRef.current.morphProgress = 0;
-
-      setActiveLabel('CYBER_STREAM_SCAN');
-      setLoading(false);
+      canvasSizeRef.current = { cssW, cssH, dpr };
+      return { cssW, cssH, dpr };
     };
 
-    img.onload = processTargets;
+    const { cssW, cssH } = updateDimensions();
+    const viewport = { width: cssW, height: cssH };
+    const particleCount = getDeviceParticleCount(cssW);
+    devLog('Particle count:', particleCount, 'Viewport:', cssW, 'x', cssH);
 
-    const resizeObserver = new ResizeObserver(() => {
-      if (img.complete && img.naturalWidth > 0) processTargets();
-    });
-    resizeObserver.observe(container);
+    // Build the 4 technology symbol targets: CODE, REACT, NODE_JS, GITHUB
+    const generateTargets = () => {
+      const generators = [
+        { id: TARGET_KEYS.CODE, fn: generateCodeTarget },
+        { id: TARGET_KEYS.REACT, fn: generateReactTarget },
+        { id: TARGET_KEYS.NODE_JS, fn: generateNodeJsTarget },
+        { id: TARGET_KEYS.GITHUB, fn: generateGitHubTarget },
+      ];
 
-    let lastTime = performance.now();
+      return generators.map(({ id, fn }) => {
+        const rawPts = fn();
+        const normPts = normalizeAndCenterTarget(rawPts, viewport, particleCount, TARGET_VISUAL_OFFSETS[id]);
+        return {
+          id,
+          label: STAGE_CONFIG[id].label,
+          status: STAGE_CONFIG[id].status,
+          points: normPts,
+        };
+      });
+    };
 
-    const renderLoop = (now) => {
-      if (isCancelled) return;
+    const symbolTargets = generateTargets();
+    targetsRef.current = symbolTargets;
+    currentTargetIndexRef.current = 0;
 
-      const delta = Math.min((now - lastTime) / 1000, 0.1);
-      lastTime = now;
+    const initialTarget = symbolTargets[0]; // CODE target
+    particlesRef.current = initialTarget.points.map((pt) => ({
+      x: pt.x,
+      y: pt.y,
+      r: pt.r,
+      g: pt.g,
+      b: pt.b,
+      alpha: pt.alpha,
+      radius: pt.radius,
+      startX: pt.x,
+      startY: pt.y,
+      startRadius: pt.radius,
+      startOpacity: pt.alpha,
+      targetX: pt.x,
+      targetY: pt.y,
+      targetRadius: pt.radius,
+      targetOpacity: pt.alpha,
+      targetR: pt.r,
+      targetG: pt.g,
+      targetB: pt.b,
+    }));
 
-      const s = stateRef.current;
-      const rect = container.getBoundingClientRect();
+    currentPhaseRef.current = 'HOLDING';
+    phaseStartTimeRef.current = performance.now();
+    setActiveLabel(initialTarget.label);
+    setStatusMessage(initialTarget.status);
 
-      ctx.fillStyle = '#040718';
-      ctx.fillRect(0, 0, rect.width, rect.height);
+    // ==================================================
+    // SINGLE CONTINUOUS RENDER & STATE MACHINE LOOP
+    // ==================================================
+    const startLoop = () => {
+      if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
 
-      // --------------------------------------------------
-      // DIGITAL MATRIX WAVE SCAN ENTRANCE (Stage -1)
-      // --------------------------------------------------
-      if (s.stage === -1) {
-        s.morphProgress += delta / 1.6; // 1.6s cyber scan line wave entrance
-        const t = Math.min(1, s.morphProgress);
+      const animate = (timestamp) => {
+        if (!mountedRef.current || initId !== initializationIdRef.current) return;
 
-        const portraitList = s.targets.portrait;
-        const len = portraitList.length;
+        const { cssW, cssH } = canvasSizeRef.current;
+        const reduceMotion = !forceAnimation && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-        for (let i = 0; i < len; i++) {
-          const pt = portraitList[i];
-          const rowDelay = (pt.row / 180) * 0.45;
-          const localT = Math.max(0, Math.min(1, (t - rowDelay) / 0.55));
+        // Clear Canvas Frame
+        ctx.clearRect(0, 0, cssW, cssH);
 
-          if (localT > 0) {
-            // Spiral vortex swirl animation into place
-            const swirlAngle = (1 - localT) * Math.PI * 3;
-            const swirlDist = (1 - localT) * 120;
-            const curX = pt.x + Math.cos(swirlAngle + pt.col * 0.05) * swirlDist;
-            const curY = pt.y + Math.sin(swirlAngle + pt.row * 0.05) * swirlDist;
-
-            ctx.fillStyle = `rgb(${pt.r},${pt.g},${pt.b})`;
-            ctx.globalAlpha = Math.min(1.0, localT * 1.2);
-            ctx.beginPath();
-            ctx.arc(curX, curY, Math.max(0.6, pt.radius * localT), 0, Math.PI * 2);
-            ctx.fill();
-          }
-        }
-
-        if (t >= 1) {
-          s.stage = 0;
-          s.holdTimer = 0;
-          s.isMorphing = false;
-          s.morphProgress = 0;
-          s.dots = portraitList.map((pt) => ({ ...pt }));
-          setActiveLabel('PORTRAIT');
-        }
-      } else {
-        // --------------------------------------------------
-        // CONTINUOUS 60FPS SWIRL MORPHING & HOLD LOOP
-        // --------------------------------------------------
-        const stageKeys = ['portrait', 'code', 'react', 'node', 'mongodb', 'github', 'express', 'system'];
-        const currentTargetList = s.targets[stageKeys[s.stage]];
-
-        if (!s.isMorphing) {
-          s.holdTimer += delta;
-          const holdDuration = s.stage === 0 ? 5.0 : 2.5;
-
-          if (s.holdTimer >= holdDuration) {
-            s.isMorphing = true;
-            s.morphProgress = 0;
-          } else {
-            const dots = s.dots;
-            const len = dots.length;
-            for (let i = 0; i < len; i++) {
-              const target = currentTargetList[i] || dots[i];
-
-              ctx.fillStyle = `rgb(${target.r},${target.g},${target.b})`;
-              ctx.globalAlpha = 1.0;
+        if (reduceMotion) {
+          const curTarget = targetsRef.current[currentTargetIndexRef.current] || targetsRef.current[0];
+          if (curTarget && curTarget.points) {
+            for (let i = 0; i < curTarget.points.length; i++) {
+              const pt = curTarget.points[i];
               ctx.beginPath();
-              ctx.arc(target.x, target.y, Math.max(0.6, target.radius), 0, Math.PI * 2);
+              ctx.arc(pt.x, pt.y, Math.max(0.4, pt.radius), 0, Math.PI * 2);
+              ctx.fillStyle = `rgb(${pt.r},${pt.g},${pt.b})`;
+              ctx.globalAlpha = pt.alpha;
               ctx.fill();
             }
           }
-        } else {
-          // Organic Fluid Swirl Morphing (easeInOutQuart)
-          s.morphProgress += delta / 1.25;
-          const t = Math.min(1, s.morphProgress);
-          const easeT = t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2;
+          ctx.globalAlpha = 1.0;
+          animationFrameRef.current = requestAnimationFrame(animate);
+          return;
+        }
 
-          const nextStage = (s.stage + 1) % stageKeys.length;
-          const nextTargetList = s.targets[stageKeys[nextStage]];
+        if (isPausedRef.current) {
+          animationFrameRef.current = requestAnimationFrame(animate);
+          return;
+        }
 
-          const dots = s.dots;
-          const len = dots.length;
-          const swirlMag = Math.sin(t * Math.PI) * 16;
+        const elapsed = timestamp - phaseStartTimeRef.current;
+        const particles = particlesRef.current;
+        const pLen = particles.length;
 
-          for (let i = 0; i < len; i++) {
-            const fromPt = currentTargetList[i] || dots[i];
-            const toPt = nextTargetList[i] || fromPt;
+        // 1. HOLDING PHASE
+        if (currentPhaseRef.current === 'HOLDING') {
+          // Micro breathing drift
+          const driftAngle = timestamp * 0.0015;
+          for (let i = 0; i < pLen; i++) {
+            const p = particles[i];
+            const driftX = Math.sin(driftAngle + i * 0.1) * 0.25;
+            const driftY = Math.cos(driftAngle * 0.8 + i * 0.1) * 0.25;
 
-            // Fluid Swirl Dispersion Offset
-            const angle = Math.atan2(toPt.y - fromPt.y, toPt.x - fromPt.x) + (i % 2 === 0 ? 1 : -1) * (1 - Math.abs(t - 0.5) * 2);
-            const swirlX = Math.cos(angle) * swirlMag;
-            const swirlY = Math.sin(angle) * swirlMag;
+            p.x = p.targetX + driftX;
+            p.y = p.targetY + driftY;
+            p.r = p.targetR;
+            p.g = p.targetG;
+            p.b = p.targetB;
+            p.radius = p.targetRadius;
+            p.alpha = p.targetOpacity;
 
-            const curX = fromPt.x + (toPt.x - fromPt.x) * easeT + swirlX;
-            const curY = fromPt.y + (toPt.y - fromPt.y) * easeT + swirlY;
-            const curRadius = fromPt.radius + (toPt.radius - fromPt.radius) * easeT;
-
-            const curR = Math.round(fromPt.r + (toPt.r - fromPt.r) * easeT);
-            const curG = Math.round(fromPt.g + (toPt.g - fromPt.g) * easeT);
-            const curB = Math.round(fromPt.b + (toPt.b - fromPt.b) * easeT);
-
-            ctx.fillStyle = `rgb(${curR},${curG},${curB})`;
-            ctx.globalAlpha = 0.96;
             ctx.beginPath();
-            ctx.arc(curX, curY, Math.max(0.6, curRadius), 0, Math.PI * 2);
+            ctx.arc(p.x, p.y, Math.max(0.4, p.radius), 0, Math.PI * 2);
+            ctx.fillStyle = `rgb(${p.r},${p.g},${p.b})`;
+            ctx.globalAlpha = p.alpha;
             ctx.fill();
-
-            dots[i].x = curX;
-            dots[i].y = curY;
-            dots[i].r = curR;
-            dots[i].g = curG;
-            dots[i].b = curB;
-            dots[i].radius = curRadius;
           }
 
-          if (t >= 1) {
-            s.isMorphing = false;
-            s.holdTimer = 0;
-            s.stage = nextStage;
-            const labels = ['PORTRAIT', 'CODE', 'REACT', 'NODE_JS', 'MONGODB', 'GITHUB', 'EXPRESS', 'SYSTEM'];
-            setActiveLabel(labels[s.stage]);
+          if (elapsed >= HOLD_DURATION) {
+            const nextIndex = (currentTargetIndexRef.current + 1) % targetsRef.current.length;
+            currentTargetIndexRef.current = nextIndex;
+            const nextTarget = targetsRef.current[nextIndex];
+
+            devLog('Morphing to target:', nextTarget.id, 'Index:', nextIndex);
+
+            for (let i = 0; i < pLen; i++) {
+              const p = particles[i];
+              const tPt = nextTarget.points[i] || p;
+
+              p.startX = p.x;
+              p.startY = p.y;
+              p.startRadius = p.radius;
+              p.startOpacity = p.alpha;
+              p.startR = p.r;
+              p.startG = p.g;
+              p.startB = p.b;
+
+              p.targetX = tPt.x;
+              p.targetY = tPt.y;
+              p.targetRadius = tPt.radius;
+              p.targetOpacity = tPt.alpha;
+              p.targetR = tPt.r;
+              p.targetG = tPt.g;
+              p.targetB = tPt.b;
+            }
+
+            currentPhaseRef.current = 'MORPHING';
+            phaseStartTimeRef.current = timestamp;
+            setActiveLabel(nextTarget.label);
+            setStatusMessage(nextTarget.status);
           }
         }
-      }
+        // 2. MORPHING PHASE
+        else if (currentPhaseRef.current === 'MORPHING') {
+          const progress = clamp(elapsed / MORPH_DURATION, 0, 1);
+          const easedT = easeInOutCubic(progress);
 
-      ctx.globalAlpha = 1.0;
+          for (let i = 0; i < pLen; i++) {
+            const p = particles[i];
+            p.x = lerp(p.startX, p.targetX, easedT);
+            p.y = lerp(p.startY, p.targetY, easedT);
+            p.r = Math.round(lerp(p.startR, p.targetR, easedT));
+            p.g = Math.round(lerp(p.startG, p.targetG, easedT));
+            p.b = Math.round(lerp(p.startB, p.targetB, easedT));
+            p.radius = lerp(p.startRadius, p.targetRadius, easedT);
+            p.alpha = lerp(p.startOpacity, p.targetOpacity, easedT);
 
-      if (document.visibilityState !== 'hidden') {
-        animFrameRef.current = requestAnimationFrame(renderLoop);
-      }
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, Math.max(0.4, p.radius), 0, Math.PI * 2);
+            ctx.fillStyle = `rgb(${p.r},${p.g},${p.b})`;
+            ctx.globalAlpha = p.alpha;
+            ctx.fill();
+          }
+
+          if (progress >= 1) {
+            const curTarget = targetsRef.current[currentTargetIndexRef.current];
+            devLog('Morph completed. Holding target:', curTarget.id);
+
+            for (let i = 0; i < pLen; i++) {
+              const p = particles[i];
+              p.x = p.targetX;
+              p.y = p.targetY;
+              p.r = p.targetR;
+              p.g = p.targetG;
+              p.b = p.targetB;
+              p.radius = p.targetRadius;
+              p.alpha = p.targetOpacity;
+            }
+
+            currentPhaseRef.current = 'HOLDING';
+            phaseStartTimeRef.current = timestamp;
+          }
+        }
+
+        // Development Centring Debug Overlay
+        if (debugTargets && isDev) {
+          const curTarget = targetsRef.current[currentTargetIndexRef.current];
+          ctx.globalAlpha = 1.0;
+
+          // Crosshairs
+          ctx.strokeStyle = 'rgba(239, 68, 68, 0.6)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(cssW / 2, 0); ctx.lineTo(cssW / 2, cssH);
+          ctx.moveTo(0, cssH / 2); ctx.lineTo(cssW, cssH / 2);
+          ctx.stroke();
+
+          // Target Bounding Box
+          if (curTarget && curTarget.points) {
+            let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+            curTarget.points.forEach((pt) => {
+              if (pt.x < minX) minX = pt.x;
+              if (pt.x > maxX) maxX = pt.x;
+              if (pt.y < minY) minY = pt.y;
+              if (pt.y > maxY) maxY = pt.y;
+            });
+
+            ctx.strokeStyle = 'rgba(34, 211, 238, 0.8)';
+            ctx.strokeRect(minX, minY, maxX - minX, maxY - minY);
+
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath();
+            ctx.arc((minX + maxX) / 2, (minY + maxY) / 2, 4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        ctx.globalAlpha = 1.0;
+        animationFrameRef.current = requestAnimationFrame(animate);
+      };
+
+      animationFrameRef.current = requestAnimationFrame(animate);
     };
 
+    startLoop();
+
+    // Event Listeners & Resize Observer
     const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        lastTime = performance.now();
-        animFrameRef.current = requestAnimationFrame(renderLoop);
+      if (document.hidden) {
+        isPausedRef.current = true;
+        pauseStartTimeRef.current = performance.now();
+      } else {
+        if (isPausedRef.current) {
+          const pausedDuration = performance.now() - pauseStartTimeRef.current;
+          phaseStartTimeRef.current += pausedDuration;
+          isPausedRef.current = false;
+        }
       }
     };
+
+    const resizeObserver = new ResizeObserver(() => {
+      if (!mountedRef.current || initId !== initializationIdRef.current) return;
+      const { cssW, cssH } = updateDimensions();
+      const viewportNew = { width: cssW, height: cssH };
+      const pCountNew = getDeviceParticleCount(cssW);
+
+      if (targetsRef.current.length > 0) {
+        targetsRef.current.forEach((target) => {
+          target.points = normalizeAndCenterTarget(
+            target.points,
+            viewportNew,
+            pCountNew,
+            TARGET_VISUAL_OFFSETS[target.id]
+          );
+        });
+      }
+    });
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
-    animFrameRef.current = requestAnimationFrame(renderLoop);
+    resizeObserver.observe(container);
 
     return () => {
-      isCancelled = true;
-      if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
+      mountedRef.current = false;
+      initializationIdRef.current++;
+
+      if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
+
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       resizeObserver.disconnect();
     };
-  }, [avatarUrl]);
+  }, [forceAnimation, debugTargets]);
 
   return (
     <div
       ref={containerRef}
       className="terminal-profile-visual relative w-full aspect-square max-w-[350px] rounded-2xl overflow-hidden bg-[#040718] border border-purple-500/40 shadow-xl shadow-purple-500/10 flex items-center justify-center mx-auto"
     >
-      {/* Dynamic Header Overlay Label */}
-      <div className="absolute top-2.5 left-2.5 z-10 px-2 py-0.5 rounded bg-slate-950/85 border border-purple-500/30 text-[9px] font-mono text-purple-300 pointer-events-none">
-        VISUAL_MAP :: <span className="text-cyan-400 font-bold">{activeLabel}</span>
+      {/* Visual Header Label */}
+      <div className="absolute top-2.5 left-2.5 z-10 px-2 py-0.5 rounded bg-slate-950/85 border border-purple-500/30 text-[9px] font-mono text-purple-300 pointer-events-none backdrop-blur-sm">
+        <span className="text-cyan-400 font-bold">{activeLabel}</span>
       </div>
 
-      {loading && (
-        <div className="text-[10px] font-mono text-purple-400 animate-pulse">
-          INITIALIZING_180P_CRYSTAL_CLEAR_STREAM...
-        </div>
-      )}
+      {/* Terminal Status Message Line */}
+      <div className="absolute bottom-2 left-2.5 z-10 px-2 py-0.5 rounded bg-slate-950/85 border border-cyan-500/20 text-[9px] font-mono text-cyan-400/90 pointer-events-none transition-opacity duration-300">
+        {statusMessage}
+      </div>
 
-      {/* 2D Canvas for Micro-Dot Rendering */}
+      {/* 2D Canvas for Particle Engine Rendering */}
       <canvas ref={canvasRef} className="absolute inset-0 w-full h-full block rounded-2xl" />
     </div>
   );

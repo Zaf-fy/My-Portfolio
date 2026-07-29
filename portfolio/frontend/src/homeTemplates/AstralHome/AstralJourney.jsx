@@ -1,10 +1,9 @@
 import React from 'react';
-import { GiCompass, GiScrollQuill } from 'react-icons/gi';
-import { HiBriefcase, HiCalendar, HiLocationMarker } from 'react-icons/hi';
+import { GiCompass } from 'react-icons/gi';
+import { HiBriefcase, HiCalendar } from 'react-icons/hi';
 
 export const AstralJourney = ({ experiences = [] }) => {
   const displayExperiences = experiences.length > 0 ? experiences : getFallbackExperiences();
-
   const romanNumerals = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
 
   return (
@@ -40,7 +39,7 @@ export const AstralJourney = ({ experiences = [] }) => {
                     <span>{romanNumerals[idx] || idx + 1}</span>
                   </div>
 
-                  {/* Content Card (Left or Right on desktop) */}
+                  {/* Content Card */}
                   <div className={`w-full sm:w-1/2 pl-12 sm:pl-0 ${isEven ? 'sm:pr-12 sm:text-right' : 'sm:pl-12 sm:ml-auto'}`}>
                     <div className="astral-glass-card p-6 rounded-3xl border border-amber-500/30 space-y-3 relative group hover:border-amber-400 transition-all">
                       <span className="text-[10px] font-mono font-bold tracking-widest text-amber-400 uppercase bg-amber-500/10 border border-amber-500/30 px-3 py-1 rounded-full inline-block">
