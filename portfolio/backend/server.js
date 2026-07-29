@@ -90,14 +90,6 @@ app.use(
 app.use(express.json({ limit: "2mb" }));
 app.use(express.urlencoded({ extended: true, limit: "2mb" }));
 
-// Request logging in development mode
-if (process.env.NODE_ENV === "development") {
-  app.use((req, res, next) => {
-    console.log(`[${new Date().toISOString()}] ${req.method} ${req.originalUrl}`);
-    next();
-  });
-}
-
 // SEO root endpoints
 app.use("/", seoPublicRoutes);
 
