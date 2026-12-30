@@ -10,11 +10,13 @@ const {
   getCertificates,
   getTestimonials,
   getSettings,
-  getPublicHomepageTemplate
+  getPublicHomepageTemplate,
+  getPublicAstralBackgrounds
 } = require("../controllers/publicController");
 
 router.get("/home", getHomeData);
 router.get("/homepage-template", getPublicHomepageTemplate);
+router.get("/astral-backgrounds", getPublicAstralBackgrounds);
 router.get("/profile", getProfile);
 router.get("/skills", getSkills);
 router.get("/experiences", getExperiences);

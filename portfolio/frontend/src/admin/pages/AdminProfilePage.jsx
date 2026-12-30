@@ -56,6 +56,11 @@ export const AdminProfilePage = () => {
       const res = await updateAdminProfileApi(formData);
       if (res?.success) {
         setProfile(res.data);
+        if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
+          const channel = new BroadcastChannel('portfolio-profile');
+          channel.postMessage({ type: 'ASTRAL_CHARACTER_UPDATED', updatedAt: Date.now() });
+          channel.close();
+        }
         toast.success('Main profile updated successfully!');
       }
     } catch (err) {
@@ -94,8 +99,12 @@ export const AdminProfilePage = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-6 rounded-3xl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card shadow-sm">
           <ImageUploader
             label="Classic/Terminal Profile Avatar"
-            currentUrl={profile?.profileImage?.url}
+            currentUrl={profile?.profileImage?.url || ''}
             onFileSelect={(file) => setProfileImageFile(file)}
+            onRemove={() => {
+              setProfileImageFile(null);
+              setProfile((prev) => ({ ...prev, profileImage: { url: '', publicId: '' } }));
+            }}
           />
           <FileUploader
             label="Resume PDF Document (Cloudinary)"
@@ -119,8 +128,12 @@ export const AdminProfilePage = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <ImageUploader
               label="Astral Realm Character Image (PNG/WebP/JPG)"
-              currentUrl={profile?.astralCharacterImage?.url || profile?.profileImage?.url}
+              currentUrl={profile?.astralCharacterImage?.url || ''}
               onFileSelect={(file) => setAstralCharacterImageFile(file)}
+              onRemove={() => {
+                setAstralCharacterImageFile(null);
+                setProfile((prev) => ({ ...prev, astralCharacterImage: { url: '', publicId: '' } }));
+              }}
             />
 
             <div className="space-y-4 text-xs text-slate-200">

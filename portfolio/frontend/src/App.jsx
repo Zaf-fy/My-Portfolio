@@ -51,6 +51,7 @@ import { AdminContactsPage } from './admin/pages/AdminContactsPage';
 import { ContactDetailsPage } from './admin/pages/ContactDetailsPage';
 import { AdminSettingsPage } from './admin/pages/AdminSettingsPage';
 import { AdminHomepageTemplatePage } from './admin/pages/AdminHomepageTemplatePage';
+import { AstralBackgroundManagerPage } from './admin/pages/AstralBackgroundManagerPage';
 import { AdminTemplatePreviewPage } from './admin/pages/AdminTemplatePreviewPage';
 import { AdminExperienceSettingsPage } from './admin/pages/AdminExperienceSettingsPage';
 import { AdminAnalyticsPage } from './admin/pages/AdminAnalyticsPage';
@@ -132,6 +133,8 @@ export function App() {
                   <Route path="contacts/:id" element={<ContactDetailsPage />} />
                   <Route path="settings" element={<AdminSettingsPage />} />
                   <Route path="homepage-template" element={<AdminHomepageTemplatePage />} />
+                  <Route path="homepage/astral-backgrounds" element={<AstralBackgroundManagerPage />} />
+                  <Route path="astral-backgrounds" element={<AstralBackgroundManagerPage />} />
                   <Route path="experience-settings" element={<AdminExperienceSettingsPage />} />
                   <Route path="analytics" element={<AdminAnalyticsPage />} />
                   <Route path="resume-analytics" element={<AdminResumeAnalyticsPage />} />

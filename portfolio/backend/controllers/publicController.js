@@ -236,6 +236,11 @@ const getPublicHomepageTemplate = asyncHandler(async (req, res) => {
   }
 });
 
+const getPublicAstralBackgrounds = asyncHandler(async (req, res) => {
+  const { getPublicAstralBackgrounds: fetchPublicBg } = require("./admin/astralBackgroundController");
+  return fetchPublicBg(req, res);
+});
+
 module.exports = {
   getHomeData,
   getProfile,
@@ -246,5 +251,6 @@ module.exports = {
   getCertificates,
   getTestimonials,
   getSettings,
-  getPublicHomepageTemplate
+  getPublicHomepageTemplate,
+  getPublicAstralBackgrounds
 };

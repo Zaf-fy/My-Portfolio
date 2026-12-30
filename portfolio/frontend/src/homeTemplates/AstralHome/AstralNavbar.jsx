@@ -1,16 +1,24 @@
-import React, { useState, useEffect } from 'react';
-import { HiSparkles, HiMenuAlt3, HiX, HiPaperAirplane } from 'react-icons/hi';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { HiSparkles, HiX, HiPaperAirplane } from 'react-icons/hi';
 import { GiCompass } from 'react-icons/gi';
 
 export const AstralNavbar = ({ activeSection = 'home', onNavigate }) => {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [indicatorStyle, setIndicatorStyle] = useState({
+    width: 0,
+    transform: 'translate3d(0px, 0, 0)',
+    opacity: 0
+  });
+
+  const navTrackRef = useRef(null);
+  const navItemRefs = useRef({});
 
   useEffect(() => {
     const handleScroll = () => {
       setScrolled(window.scrollY > 40);
     };
-    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
@@ -24,6 +32,41 @@ export const AstralNavbar = ({ activeSection = 'home', onNavigate }) => {
     { id: 'contact', label: 'Contact' }
   ];
 
+  const updateIndicator = useCallback(() => {
+    const track = navTrackRef.current;
+    const activeEl = navItemRefs.current[activeSection];
+
+    if (track && activeEl) {
+      const trackRect = track.getBoundingClientRect();
+      const activeRect = activeEl.getBoundingClientRect();
+      const left = activeRect.left - trackRect.left;
+      const width = activeRect.width;
+
+      setIndicatorStyle({
+        width: `${width}px`,
+        transform: `translate3d(${left}px, 0, 0)`,
+        opacity: 1
+      });
+    } else {
+      setIndicatorStyle((prev) => ({ ...prev, opacity: 0 }));
+    }
+  }, [activeSection]);
+
+  useEffect(() => {
+    updateIndicator();
+    const rafId = requestAnimationFrame(updateIndicator);
+    const timer = setTimeout(updateIndicator, 100);
+
+    const handleResize = () => updateIndicator();
+    window.addEventListener('resize', handleResize);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      clearTimeout(timer);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [activeSection, updateIndicator]);
+
   const handleNavClick = (id) => {
     setMobileOpen(false);
     if (onNavigate) {
@@ -36,10 +79,10 @@ export const AstralNavbar = ({ activeSection = 'home', onNavigate }) => {
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+      className={`astral-public-header transition-all duration-300 ${
         scrolled
-          ? 'py-3 bg-slate-950/85 backdrop-blur-xl border-b border-amber-500/20 shadow-lg shadow-purple-950/30'
-          : 'py-5 bg-transparent'
+          ? 'py-3 bg-slate-950/85 backdrop-blur-xl border-b border-amber-500/25 shadow-lg shadow-purple-950/40'
+          : 'py-5 bg-gradient-to-b from-slate-950/70 via-slate-950/30 to-transparent backdrop-blur-md border-b border-amber-500/10'
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
@@ -58,25 +101,35 @@ export const AstralNavbar = ({ activeSection = 'home', onNavigate }) => {
           </span>
         </div>
 
-        {/* Desktop Nav Links */}
-        <nav className="hidden md:flex items-center gap-1 bg-slate-900/60 p-1.5 rounded-full border border-purple-500/20 backdrop-blur-md">
+        {/* Desktop Nav Track with Animated Active Indicator */}
+        <nav
+          ref={navTrackRef}
+          className="astral-nav__track hidden md:flex items-center gap-1 bg-slate-900/60 p-1.5 rounded-full border border-purple-500/20 backdrop-blur-md relative"
+        >
+          {/* Shared Sliding Active Pill */}
+          <span
+            className="astral-nav__active-indicator"
+            style={indicatorStyle}
+            aria-hidden="true"
+          />
+
           {navItems.map((item) => {
             const isActive = activeSection === item.id;
             return (
               <button
                 key={item.id}
+                ref={(el) => (navItemRefs.current[item.id] = el)}
                 onClick={() => handleNavClick(item.id)}
-                className={`relative px-4 py-1.5 rounded-full text-xs font-semibold tracking-wide transition-all duration-300 flex items-center gap-1 ${
+                aria-current={isActive ? 'page' : undefined}
+                className={`astral-nav__link relative px-4 py-1.5 rounded-full text-xs font-semibold tracking-wide transition-all duration-300 flex items-center gap-1 cursor-pointer ${
                   isActive
-                    ? 'text-amber-300 font-bold bg-purple-900/40 shadow-inner shadow-amber-500/20'
+                    ? 'astral-nav__link--active text-amber-300 font-bold'
                     : 'text-slate-300 hover:text-white hover:bg-slate-800/40'
                 }`}
               >
-                {isActive && <span className="text-amber-400 text-[10px]">✦</span>}
+                <span className="astral-nav__star text-amber-400 text-[10px]">✦</span>
                 <span>{item.label}</span>
-                {isActive && (
-                  <span className="absolute bottom-0 left-3 right-3 h-[2px] bg-gradient-to-r from-amber-400 via-purple-400 to-amber-400 rounded-full" />
-                )}
+                <span className="astral-nav__underline" />
               </button>
             );
           })}
@@ -86,14 +139,14 @@ export const AstralNavbar = ({ activeSection = 'home', onNavigate }) => {
         <div className="hidden md:flex items-center">
           <button
             onClick={() => handleNavClick('contact')}
-            className="px-5 py-2 rounded-full text-xs font-bold text-slate-950 bg-gradient-to-r from-amber-400 via-amber-300 to-purple-400 shadow-md shadow-amber-500/20 hover:brightness-110 hover:scale-105 active:scale-95 transition-all flex items-center gap-2 border border-amber-300/40"
+            className="px-5 py-2 rounded-full text-xs font-bold text-slate-950 bg-gradient-to-r from-amber-400 via-amber-300 to-purple-400 shadow-md shadow-amber-500/20 hover:brightness-110 hover:scale-105 active:scale-95 transition-all flex items-center gap-2 border border-amber-300/40 cursor-pointer"
           >
             <span>Let's Talk</span>
             <HiPaperAirplane className="w-3.5 h-3.5 rotate-45" />
           </button>
         </div>
 
-        {/* Mobile Menu Toggle (Compass Style) */}
+        {/* Mobile Menu Toggle */}
         <button
           onClick={() => setMobileOpen(!mobileOpen)}
           aria-expanded={mobileOpen}
@@ -107,24 +160,28 @@ export const AstralNavbar = ({ activeSection = 'home', onNavigate }) => {
       {/* Mobile Glass Menu Dropdown */}
       {mobileOpen && (
         <div className="md:hidden mt-2 mx-4 p-4 rounded-2xl bg-slate-950/95 border border-amber-500/30 backdrop-blur-xl shadow-2xl space-y-2 text-center animate-fadeIn">
-          {navItems.map((item) => (
-            <button
-              key={item.id}
-              onClick={() => handleNavClick(item.id)}
-              className={`w-full py-2.5 px-4 rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-2 ${
-                activeSection === item.id
-                  ? 'bg-gradient-to-r from-purple-900/60 to-slate-900 text-amber-300 border border-amber-500/40 font-bold'
-                  : 'text-slate-300 hover:bg-slate-900'
-              }`}
-            >
-              {activeSection === item.id && <span className="text-amber-400">✦</span>}
-              <span>{item.label}</span>
-            </button>
-          ))}
+          {navItems.map((item) => {
+            const isActive = activeSection === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => handleNavClick(item.id)}
+                aria-current={isActive ? 'page' : undefined}
+                className={`w-full py-2.5 px-4 rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                  isActive
+                    ? 'bg-gradient-to-r from-purple-900/60 to-slate-900 text-amber-300 border border-amber-500/40 font-bold'
+                    : 'text-slate-300 hover:bg-slate-900'
+                }`}
+              >
+                {isActive && <span className="text-amber-400">✦</span>}
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
           <div className="pt-2 border-t border-slate-800">
             <button
               onClick={() => handleNavClick('contact')}
-              className="w-full py-2.5 px-4 rounded-xl text-xs font-bold text-slate-950 bg-gradient-to-r from-amber-400 to-purple-400 shadow-md flex items-center justify-center gap-2"
+              className="w-full py-2.5 px-4 rounded-xl text-xs font-bold text-slate-950 bg-gradient-to-r from-amber-400 to-purple-400 shadow-md flex items-center justify-center gap-2 cursor-pointer"
             >
               <span>Let's Talk</span>
               <HiPaperAirplane className="w-4 h-4" />
@@ -135,3 +192,5 @@ export const AstralNavbar = ({ activeSection = 'home', onNavigate }) => {
     </header>
   );
 };
+
+export default AstralNavbar;

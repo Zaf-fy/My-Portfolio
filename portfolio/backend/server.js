@@ -48,6 +48,7 @@ const experienceSettingsRoutes = require("./routes/admin/experienceSettingsRoute
 const adminPreviewRoutes = require("./routes/admin/previewRoutes");
 const resumeAnalyticsRoutes = require("./routes/admin/resumeAnalyticsRoutes");
 const adminHomepageTemplateRoutes = require("./routes/admin/homepageTemplateRoutes");
+const adminAstralBackgroundRoutes = require("./routes/admin/astralBackgroundRoutes");
 
 const app = express();
 
@@ -82,7 +83,7 @@ app.use(
     },
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization", "X-Session-ID", "X-CSRF-Token", "X-XSRF-Token"]
+    allowedHeaders: ["Content-Type", "Authorization", "X-Session-ID", "X-CSRF-Token", "X-XSRF-Token", "Cache-Control", "Pragma", "Expires"]
   })
 );
 
@@ -135,6 +136,7 @@ app.use("/api/admin/contacts", adminContactRoutes);
 app.use("/api/admin/settings/experience", experienceSettingsRoutes);
 app.use("/api/admin/settings", adminSettingsRoutes);
 app.use("/api/admin/homepage-template", adminHomepageTemplateRoutes);
+app.use("/api/admin", adminAstralBackgroundRoutes);
 app.use("/api/admin/analytics", adminAnalyticsRoutes);
 app.use("/api/admin/analytics/resume", resumeAnalyticsRoutes);
 app.use("/api/admin/activity-logs", adminActivityLogRoutes);

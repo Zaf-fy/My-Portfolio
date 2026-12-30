@@ -40,7 +40,7 @@ export const Navbar = () => {
 
   return (
     <header
-      className={`terminal-public-header fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+      className={`terminal-public-header sticky top-0 left-0 right-0 z-40 transition-all duration-300 ${
         scrolled
           ? 'py-3.5 bg-light-surface/90 dark:bg-[#040718]/90 backdrop-blur-md shadow-md border-b border-light-border/60 dark:border-cyan-500/20'
           : 'py-4.5 bg-light-surface/75 dark:bg-[#040718]/75 backdrop-blur-sm border-b border-transparent'

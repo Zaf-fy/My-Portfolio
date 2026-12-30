@@ -5,7 +5,10 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
-    open: true
+    open: true,
+    watch: {
+      ignored: ['**/public/assets/**', '**/*.png', '**/*.jpg', '**/*.jpeg', '**/*.webp']
+    }
   },
   build: {
     chunkSizeWarningLimit: 1600,

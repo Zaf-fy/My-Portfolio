@@ -4,62 +4,711 @@
   --astral-primary: #7c3aed;
   --astral-secondary: #3b82f6;
   --astral-accent: #f59e0b;
-  --astral-glow: rgba(168, 85, 247, 0.4);
-  --astral-shadow: rgba(11, 15, 25, 0.85);
+  --astral-gold: #fbbf24;
+  --astral-glow: rgba(168, 85, 247, 0.45);
+  --astral-shadow: rgba(6, 8, 16, 0.9);
   --astral-text-highlight: #fef08a;
-  --astral-gold-border: rgba(245, 158, 11, 0.35);
-  --astral-glass-bg: rgba(15, 23, 42, 0.65);
+  --astral-gold-border: rgba(245, 158, 11, 0.4);
+  --astral-glass-bg: rgba(11, 16, 30, 0.72);
+  --astral-bg-dark: #060810;
+  --astral-header-height: 72px;
+
+  /* Hero Default Variables */
+  --astral-hero-focal-x: 50%;
+  --astral-hero-focal-y: 50%;
+  --astral-hero-background-scale: 1.02;
+  --astral-hero-overlay-opacity: 0.25;
+
+  /* Mobile Hero Fallback Variables */
+  --astral-hero-mobile-focal-x: 55%;
+  --astral-hero-mobile-focal-y: 48%;
+  --astral-hero-mobile-scale: 1.06;
 }
 
 .astral-realm-container {
-  background-color: #090d16;
+  background-color: var(--astral-bg-dark);
   color: #f1f5f9;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
   overflow-x: hidden;
   position: relative;
+  width: 100%;
 }
 
-/* Glassmorphism Panels */
+/* Scroll margin alignment for smooth anchor navigation */
+.astral-realm-container section[id],
+.astral-public-page section[id] {
+  scroll-margin-top: calc(var(--astral-header-height, 72px) + 18px);
+}
+
+/* Transparent Glass Header sitting over Hero Scene */
+.astral-public-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  height: var(--astral-header-height, 72px);
+  width: 100%;
+}
+
+/* Glassmorphism Panels for High Content Readability */
 .astral-glass-panel {
   background: var(--astral-glass-bg);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   border: 1px solid var(--astral-gold-border);
-  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37), 0 0 20px rgba(124, 58, 237, 0.15);
+  box-shadow: 0 10px 35px 0 rgba(0, 0, 0, 0.5), 0 0 30px rgba(124, 58, 237, 0.2);
 }
 
 .astral-glass-card {
-  background: rgba(15, 23, 42, 0.75);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(168, 85, 247, 0.2);
+  background: rgba(13, 18, 35, 0.8);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(168, 85, 247, 0.28);
   transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .astral-glass-card:hover {
-  border-color: rgba(245, 158, 11, 0.6);
+  border-color: rgba(245, 158, 11, 0.7);
   transform: translateY(-6px);
-  box-shadow: 0 12px 24px -10px var(--astral-glow), 0 0 15px rgba(245, 158, 11, 0.2);
+  box-shadow: 0 18px 35px -10px var(--astral-glow), 0 0 25px rgba(245, 158, 11, 0.3);
 }
 
-/* Glowing Star Text & Accents */
+/* Text Accents & Gradients */
 .astral-text-gold {
   color: #f59e0b;
-  text-shadow: 0 0 10px rgba(245, 158, 11, 0.4);
+  text-shadow: 0 0 12px rgba(245, 158, 11, 0.5);
 }
 
 .astral-text-violet {
   color: #c084fc;
-  text-shadow: 0 0 12px rgba(192, 132, 252, 0.4);
+  text-shadow: 0 0 14px rgba(192, 132, 252, 0.5);
 }
 
 .astral-heading-gradient {
-  background: linear-gradient(135deg, #ffffff 0%, #e2e8f0 50%, #c084fc 100%);
+  background: linear-gradient(135deg, #ffffff 0%, #fef08a 40%, #c084fc 80%, #a855f7 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
-/* Celestial Portal Animations */
+/* ==================================================
+   FULL-BLEED HERO LAYOUT SYSTEM
+   ================================================== */
+.astral-hero {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100svh;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.astral-hero__background {
+  position: absolute;
+  inset: 0;
+  z-index: -4;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.astral-hero__background-picture,
+.astral-hero__background-image,
+.astral-hero__background-overlay,
+.astral-hero__background-atmosphere {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.astral-hero__background-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--astral-hero-focal-x, 50%) var(--astral-hero-focal-y, 50%);
+  transform: scale(var(--astral-hero-background-scale, 1.02));
+  transition: transform 0.7s ease-out, filter 0.7s ease-out;
+}
+
+.astral-hero__background-overlay {
+  background:
+    linear-gradient(
+      90deg,
+      rgba(3, 5, 18, 0.42) 0%,
+      rgba(3, 5, 18, 0.20) 42%,
+      rgba(3, 5, 18, 0.12) 66%,
+      rgba(3, 5, 18, 0.24) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(3, 4, 16, 0.06) 0%,
+      rgba(3, 4, 16, 0.05) 58%,
+      rgba(3, 4, 16, 0.30) 100%
+    );
+  pointer-events: none;
+}
+
+.astral-hero__background-atmosphere {
+  background:
+    radial-gradient(ellipse at 50% 25%, rgba(124, 58, 237, 0.22) 0%, transparent 65%),
+    radial-gradient(circle at 85% 15%, rgba(245, 158, 11, 0.12) 0%, transparent 45%),
+    radial-gradient(circle at 15% 35%, rgba(59, 130, 246, 0.12) 0%, transparent 50%);
+  pointer-events: none;
+}
+
+.astral-hero__content-container {
+  position: relative;
+  z-index: 2;
+  width: min(calc(100% - 48px), 1120px);
+  min-height: inherit;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  padding-top: calc(var(--astral-header-height, 72px) + 34px);
+  padding-bottom: 34px;
+}
+
+.astral-hero__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(430px, 1.1fr);
+  align-items: center;
+  gap: clamp(34px, 5vw, 76px);
+  width: 100%;
+}
+
+.astral-hero__portal-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  width: 100%;
+}
+
+.astral-hero__stats-panel {
+  margin-top: -1.25rem;
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  max-width: 440px;
+}
+
+/* Astral Hero Generated Composite Portrait Styling */
+.astral-hero-composite-container {
+  position: relative;
+  isolation: isolate;
+  width: min(54vw, 620px);
+  max-width: 620px;
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-inline: auto;
+  z-index: 4;
+}
+
+.astral-hero-composite-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  user-select: none;
+  pointer-events: none;
+  transform: none;
+  max-width: none;
+  filter:
+    drop-shadow(0 20px 35px rgba(2, 4, 18, 0.75))
+    drop-shadow(0 0 30px rgba(168, 85, 247, 0.45));
+}
+
+@media (max-width: 1024px) {
+  .astral-hero-composite-container {
+    width: min(72vw, 480px);
+    max-width: 480px;
+  }
+}
+
+@media (max-width: 640px) {
+  .astral-hero-composite-container {
+    width: min(88vw, 360px);
+    max-width: 360px;
+  }
+}
+
+.astral-character-portal {
+  position: relative;
+  isolation: isolate;
+  width: min(54vw, 560px);
+  max-width: 560px;
+  aspect-ratio: 1 / 1;
+  overflow: visible;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-inline: auto;
+}
+
+@media (max-width: 1024px) {
+  .astral-character-portal {
+    width: min(72vw, 460px);
+    max-width: 460px;
+  }
+}
+
+@media (max-width: 640px) {
+  .astral-character-portal {
+    width: min(88vw, 340px);
+    max-width: 340px;
+  }
+}
+
+/* 1. Large Soft Violet Aura */
+.astral-character-portal__aura {
+  position: absolute;
+  inset: 10%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(168, 85, 247, 0.35) 0%,
+    rgba(124, 58, 237, 0.22) 38%,
+    rgba(76, 29, 149, 0.08) 62%,
+    transparent 78%
+  );
+  filter: blur(22px);
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* 2. Outer Constellation Orbit */
+.astral-character-portal__outer-orbit {
+  position: absolute;
+  inset: 1%;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(250, 204, 21, 0.65);
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.25);
+  animation: astralSpinClockwise 32s linear infinite;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* 3. Gold Geometric Ring */
+.astral-character-portal__gold-ring {
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  border: 2px solid rgba(251, 191, 36, 0.90);
+  box-shadow:
+    0 0 14px rgba(251, 191, 36, 0.55),
+    inset 0 0 16px rgba(251, 191, 36, 0.25);
+  animation: astralSpinCounter 42s linear infinite;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.astral-character-portal__gold-ring::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 1px solid rgba(251, 191, 36, 0.35);
+}
+
+/* 4. Glowing Violet Energy Ring */
+.astral-character-portal__violet-ring {
+  position: absolute;
+  inset: 13%;
+  border-radius: 50%;
+  border: 5px solid rgba(168, 85, 247, 0.85);
+  box-shadow:
+    0 0 18px rgba(168, 85, 247, 0.75),
+    0 0 40px rgba(126, 34, 206, 0.55),
+    inset 0 0 30px rgba(192, 132, 252, 0.40);
+  animation: astralPulseGlow 5s ease-in-out infinite;
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* 5. Constellation Lines & Star Nodes */
+.astral-character-portal__constellation {
+  position: absolute;
+  inset: 5%;
+  border-radius: 50%;
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* 6. Inner Energy Field */
+.astral-character-portal__energy-field {
+  position: absolute;
+  inset: 16%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(192, 132, 252, 0.15) 0%,
+    rgba(124, 58, 237, 0.08) 50%,
+    transparent 75%
+  );
+  z-index: 4;
+  pointer-events: none;
+}
+
+/* Custom Hero Portal Frame Support */
+.astral-hero-portal__custom-frame {
+  position: absolute;
+  z-index: 3;
+  left: var(--astral-portal-x, 50%);
+  top: var(--astral-portal-y, 46%);
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: var(--astral-portal-opacity, 1);
+  transform: translate(-50%, -50%) scale(var(--astral-portal-scale, 1.20)) rotate(var(--astral-portal-rotation, 0deg));
+  pointer-events: none;
+  user-select: none;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.astral-hero-portal__custom-frame[data-blend-mode="normal"] {
+  mix-blend-mode: normal;
+}
+
+.astral-hero-portal__custom-frame[data-blend-mode="screen"] {
+  mix-blend-mode: screen;
+}
+
+.astral-hero-portal--glow .astral-hero-portal__custom-frame {
+  animation: astralPortalGlowBreathing 8s ease-in-out infinite;
+}
+
+@keyframes astralPortalGlowBreathing {
+  0%, 100% {
+    filter: drop-shadow(0 0 15px rgba(192, 132, 252, 0.5)) drop-shadow(0 0 25px rgba(251, 191, 36, 0.3));
+  }
+  50% {
+    filter: drop-shadow(0 0 25px rgba(192, 132, 252, 0.75)) drop-shadow(0 0 40px rgba(251, 191, 36, 0.5));
+  }
+}
+
+/* Custom Character Transform Bindings */
+.astral-hero-portal--custom .astral-character-portal__character {
+  left: var(--astral-character-x, 50%);
+  top: var(--astral-character-y, 50%);
+  bottom: auto;
+  transform: translate(-50%, -50%) scale(var(--astral-character-scale, 1.12));
+  z-index: 4;
+}
+
+/* Hide Default Main Rings when Custom Ring Successfully Loads */
+.astral-hero-portal--custom .astral-character-portal__gold-ring,
+.astral-hero-portal--custom .astral-character-portal__violet-ring,
+.astral-hero-portal--custom .astral-character-portal__outer-orbit {
+  opacity: 0.04;
+  visibility: hidden;
+}
+
+.astral-hero-portal--fallback .astral-character-portal__gold-ring,
+.astral-hero-portal--fallback .astral-character-portal__violet-ring,
+.astral-hero-portal--fallback .astral-character-portal__outer-orbit {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* 7. Character Cutout */
+.astral-character-portal__character {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: 50%;
+  bottom: auto;
+  width: 78%;
+  height: 86%;
+  max-height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  transform: translate(-50%, -50%) scale(var(--astral-character-scale, 1.12));
+  filter:
+    drop-shadow(0 15px 25px rgba(2, 4, 18, 0.70))
+    drop-shadow(0 0 20px rgba(168, 85, 247, 0.35));
+  transition: transform 0.3s ease, filter 0.3s ease;
+  pointer-events: auto;
+}
+
+/* 8. Lower Foreground Ring Arc */
+.astral-character-portal__foreground-ring {
+  position: absolute;
+  inset: 13%;
+  border-radius: 50%;
+  border: 4px solid rgba(192, 132, 252, 0.85);
+  box-shadow:
+    0 0 16px rgba(168, 85, 247, 0.75),
+    inset 0 0 14px rgba(251, 191, 36, 0.40);
+  z-index: 6;
+  pointer-events: none;
+  clip-path: polygon(0% 68%, 100% 68%, 100% 100%, 0% 100%);
+}
+
+/* 9. Floating Crystal Shards */
+.astral-character-portal__crystals {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.astral-crystal-shard {
+  position: absolute;
+  clip-path: polygon(50% 0%, 100% 35%, 80% 100%, 20% 100%, 0% 35%);
+  filter: drop-shadow(0 4px 12px rgba(124, 58, 237, 0.6));
+  animation: astralFloatCrystal 6s ease-in-out infinite;
+}
+
+.astral-crystal-shard--1 {
+  top: 4%;
+  left: 6%;
+  width: 22px;
+  height: 38px;
+  background: linear-gradient(135deg, #67e8f9 0%, #3b82f6 50%, #1e1b4b 100%);
+  animation-delay: 0s;
+  z-index: 4;
+}
+
+.astral-crystal-shard--2 {
+  top: 8%;
+  right: 8%;
+  width: 26px;
+  height: 44px;
+  background: linear-gradient(135deg, #fef08a 0%, #f59e0b 50%, #7c3aed 100%);
+  animation-delay: 1.2s;
+  z-index: 4;
+}
+
+.astral-crystal-shard--3 {
+  top: 42%;
+  left: 1.5%;
+  width: 20px;
+  height: 34px;
+  background: linear-gradient(135deg, #c084fc 0%, #9333ea 50%, #4c1d95 100%);
+  animation-delay: 2.4s;
+  z-index: 7;
+}
+
+.astral-crystal-shard--4 {
+  top: 38%;
+  right: 2.5%;
+  width: 24px;
+  height: 40px;
+  background: linear-gradient(135deg, #fbbf24 0%, #d97706 50%, #451a03 100%);
+  animation-delay: 3.6s;
+  z-index: 7;
+}
+
+.astral-crystal-shard--5 {
+  bottom: 12%;
+  left: 8%;
+  width: 18px;
+  height: 30px;
+  background: linear-gradient(135deg, #38bdf8 0%, #0284c7 50%, #0f172a 100%);
+  animation-delay: 4.8s;
+  z-index: 4;
+}
+
+.astral-crystal-shard--6 {
+  bottom: 14%;
+  right: 6%;
+  width: 20px;
+  height: 34px;
+  background: linear-gradient(135deg, #e879f9 0%, #c084fc 50%, #581c87 100%);
+  animation-delay: 1.8s;
+  z-index: 7;
+}
+
+/* ==================================================
+   REDESIGNED ABOUT SECTION & FANTASY PORTRAIT FRAME
+   ================================================== */
+.astral-about-section {
+  position: relative;
+  min-height: 720px;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.astral-about__inner {
+  position: relative;
+  z-index: 2;
+  width: min(calc(100% - 48px), 1080px);
+  margin-inline: auto;
+}
+
+.astral-about__grid {
+  display: grid;
+  grid-template-columns: minmax(280px, 0.72fr) minmax(0, 1.45fr);
+  align-items: center;
+  gap: clamp(42px, 6vw, 86px);
+}
+
+.astral-about-portrait {
+  position: relative;
+  width: min(100%, 320px);
+  aspect-ratio: 4 / 5;
+  margin-inline: auto;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.astral-about-portrait__aura {
+  position: absolute;
+  inset: 5%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(168, 85, 247, 0.35) 0%,
+    rgba(124, 58, 237, 0.20) 45%,
+    transparent 75%
+  );
+  filter: blur(18px);
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* Masked Inner Portal Circle (Strictly contains image inside circle) */
+.astral-about-portrait__portal {
+  position: absolute;
+  z-index: 3;
+  inset: 8% 6% 12%;
+  border-radius: 50%;
+  overflow: hidden;
+  background: radial-gradient(
+    circle,
+    rgba(168, 85, 247, 0.28) 0%,
+    rgba(124, 58, 237, 0.16) 42%,
+    rgba(76, 29, 149, 0.05) 66%,
+    transparent 74%
+  );
+  border: 2.5px solid rgba(251, 191, 36, 0.85);
+  box-shadow:
+    0 0 20px rgba(168, 85, 247, 0.55),
+    0 0 45px rgba(109, 40, 217, 0.30),
+    inset 0 0 22px rgba(216, 180, 254, 0.20);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.astral-about-portrait__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+  border-radius: 50%;
+  transition: transform 0.3s ease;
+}
+
+.astral-about-portrait__frame {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  border: 1.5px solid rgba(251, 191, 36, 0.85);
+  box-shadow:
+    inset 0 0 0 1px rgba(192, 132, 252, 0.35),
+    0 0 18px rgba(124, 58, 237, 0.30);
+  clip-path: polygon(
+    8% 0, 92% 0,
+    100% 8%, 100% 92%,
+    92% 100%, 8% 100%,
+    0 92%, 0 8%
+  );
+}
+
+.astral-about-portrait__corner {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-color: rgba(251, 191, 36, 0.95);
+  z-index: 5;
+  pointer-events: none;
+}
+
+.astral-about-portrait__corner--tl {
+  top: 4px;
+  left: 4px;
+  border-top: 2.5px solid;
+  border-left: 2.5px solid;
+}
+
+.astral-about-portrait__corner--tr {
+  top: 4px;
+  right: 4px;
+  border-top: 2.5px solid;
+  border-right: 2.5px solid;
+}
+
+.astral-about-portrait__corner--bl {
+  bottom: 4px;
+  left: 4px;
+  border-bottom: 2.5px solid;
+  border-left: 2.5px solid;
+}
+
+.astral-about-portrait__corner--br {
+  bottom: 4px;
+  right: 4px;
+  border-bottom: 2.5px solid;
+  border-right: 2.5px solid;
+}
+
+.astral-about-portrait__top-crest {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  pointer-events: none;
+}
+
+.astral-about-portrait__bottom-crystal {
+  position: absolute;
+  bottom: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  pointer-events: none;
+}
+
+.astral-about__biography {
+  background: linear-gradient(
+    145deg,
+    rgba(8, 10, 30, 0.62),
+    rgba(21, 12, 48, 0.44)
+  );
+  border: 1px solid rgba(251, 191, 36, 0.30);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+.astral-about__quality-card {
+  background: rgba(7, 9, 28, 0.48);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+  border: 1px solid rgba(168, 85, 247, 0.25);
+}
+
+.astral-about__quality-card:hover {
+  border-color: rgba(245, 158, 11, 0.7);
+  box-shadow: 0 0 20px rgba(245, 158, 11, 0.25);
+  transform: translateY(-3px);
+}
+
+/* Animations & Keyframes */
 @keyframes astralSpinClockwise {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
@@ -71,13 +720,24 @@
 }
 
 @keyframes astralFloat {
-  0%, 100% { transform: translateY(0px) scale(1); }
-  50% { transform: translateY(-8px) scale(1.01); }
+  0%, 100% { transform: translateX(-50%) translateY(0px); }
+  50% { transform: translateX(-50%) translateY(-6px); }
+}
+
+@keyframes astralFloatCrystal {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-7px) rotate(4deg); }
 }
 
 @keyframes astralPulseGlow {
-  0%, 100% { opacity: 0.5; filter: drop-shadow(0 0 15px var(--astral-primary)); }
-  50% { opacity: 0.9; filter: drop-shadow(0 0 30px var(--astral-primary)); }
+  0%, 100% { opacity: 0.75; filter: drop-shadow(0 0 20px rgba(168, 85, 247, 0.65)); }
+  50% { opacity: 0.98; filter: drop-shadow(0 0 45px rgba(245, 158, 11, 0.75)); }
+}
+
+@keyframes astralLightSweep {
+  0% { transform: translateX(-100%) rotate(25deg); opacity: 0; }
+  50% { opacity: 0.35; }
+  100% { transform: translateX(200%) rotate(25deg); opacity: 0; }
 }
 
 .astral-spin-slow {
@@ -96,28 +756,201 @@
   animation: astralPulseGlow 4s ease-in-out infinite;
 }
 
+.astral-light-sweep {
+  animation: astralLightSweep 5s ease-in-out infinite;
+}
+
+/* Crystal Shard Shape */
+.clip-crystal {
+  clip-path: polygon(50% 0%, 100% 35%, 80% 100%, 20% 100%, 0% 35%);
+}
+
+/* Radial Vignette Overlay */
+.bg-radial-vignette {
+  background: radial-gradient(circle, transparent 55%, rgba(6, 8, 16, 0.85) 100%);
+}
+
 /* Custom Scrollbar for Astral Theme */
 .astral-realm-container::-webkit-scrollbar {
   width: 8px;
 }
 
 .astral-realm-container::-webkit-scrollbar-track {
-  background: #090d16;
+  background: #060810;
 }
 
 .astral-realm-container::-webkit-scrollbar-thumb {
-  background: rgba(124, 58, 237, 0.4);
+  background: rgba(124, 58, 237, 0.5);
   border-radius: 4px;
 }
 
 .astral-realm-container::-webkit-scrollbar-thumb:hover {
-  background: rgba(245, 158, 11, 0.6);
+  background: rgba(245, 158, 11, 0.7);
 }
 
-/* Responsive adjustments */
-@media (max-width: 768px) {
+/* Dynamic Background Animation System */
+@keyframes astralBgDrift {
+  0% { transform: scale(1) translate(0%, 0%); }
+  50% { transform: scale(1.05) translate(-1.5%, -1%); }
+  100% { transform: scale(1) translate(0%, 0%); }
+}
+
+@keyframes astralBgZoom {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
+@keyframes astralBgPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.85; }
+}
+
+@keyframes astralBgTwinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
+.astral-bg--slow-drift {
+  animation: astralBgDrift 28s ease-in-out infinite;
+}
+
+.astral-bg--slow-zoom {
+  animation: astralBgZoom 22s ease-in-out infinite;
+}
+
+.astral-bg--portal-pulse {
+  animation: astralBgPulse 8s ease-in-out infinite;
+}
+
+.astral-bg--star-twinkle {
+  animation: astralBgTwinkle 6s ease-in-out infinite;
+}
+
+.astral-bg--light-sweep {
+  animation: astralBgDrift 24s ease-in-out infinite, astralBgPulse 10s ease-in-out infinite;
+}
+
+/* Reduced Motion & Responsive Adjustments */
+@media (prefers-reduced-motion: reduce) {
+  .astral-spin-slow,
+  .astral-spin-reverse-slow,
+  .astral-character-float,
+  .astral-aura-pulse,
+  .astral-bg--slow-drift,
+  .astral-bg--slow-zoom,
+  .astral-bg--portal-pulse,
+  .astral-bg--star-twinkle,
+  .astral-bg--light-sweep,
+  .astral-character-portal__outer-orbit,
+  .astral-character-portal__gold-ring,
+  .astral-character-portal__violet-ring,
+  .astral-crystal-shard {
+    animation: none !important;
+  }
+}
+
+@media (max-width: 1023px) {
+  .astral-hero__grid {
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+  }
+
+  .astral-character-portal {
+    width: min(78vw, 420px);
+  }
+
+  .astral-hero__stats-panel {
+    margin-top: -1.5rem;
+  }
+
+  .astral-about__grid {
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+  }
+
+  .astral-about-portrait {
+    width: min(78vw, 310px);
+  }
+}
+
+@media (max-width: 767px) {
+  .astral-hero__background-image {
+    object-position: var(--astral-hero-mobile-focal-x, 55%) var(--astral-hero-mobile-focal-y, 48%);
+    transform: scale(var(--astral-hero-mobile-scale, 1.06));
+  }
+
+  .astral-character-portal {
+    width: min(92vw, 360px);
+  }
+
   .astral-spin-slow,
   .astral-spin-reverse-slow {
     animation-duration: 50s;
   }
 }
+
+/* ==================================================
+   ASTRAL NAVBAR ANIMATED ACTIVE PILL & INDICATORS
+   ================================================== */
+.astral-nav__track {
+  position: relative;
+  contain: layout;
+}
+
+.astral-nav__active-indicator {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  border: 1px solid rgba(251, 191, 36, 0.44);
+  border-radius: 999px;
+  background: linear-gradient(
+    135deg,
+    rgba(124, 58, 237, 0.50),
+    rgba(88, 28, 135, 0.40)
+  );
+  box-shadow: 0 0 14px rgba(168, 85, 247, 0.25);
+  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
+              width 360ms cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 200ms ease;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.astral-nav__link {
+  position: relative;
+  z-index: 10;
+  transition: color 300ms ease;
+}
+
+.astral-nav__star {
+  display: inline-block;
+  opacity: 0;
+  transform: scale(0.6) translateY(1px);
+  transition: opacity 220ms ease, transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.astral-nav__link--active .astral-nav__star {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+}
+
+.astral-nav__underline {
+  position: absolute;
+  bottom: 0;
+  left: 12px;
+  right: 12px;
+  height: 2px;
+  background: linear-gradient(to right, #fbbf24, #c084fc, #fbbf24);
+  border-radius: 999px;
+  opacity: 0;
+  transform: scaleX(0.4);
+  transition: opacity 220ms ease, transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.astral-nav__link--active .astral-nav__underline {
+  opacity: 1;
+  transform: scaleX(1);
+}
+

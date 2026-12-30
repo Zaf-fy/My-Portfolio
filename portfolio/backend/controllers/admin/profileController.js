@@ -76,6 +76,15 @@ const updateAdminProfile = asyncHandler(async (req, res) => {
     if (typeof updateData.statistics === "string") {
       try { updateData.statistics = JSON.parse(updateData.statistics); } catch (e) {}
     }
+    if (typeof updateData.astralCharacterImage === "string") {
+      try { updateData.astralCharacterImage = JSON.parse(updateData.astralCharacterImage); } catch (e) {}
+    }
+    if (typeof updateData.profileImage === "string") {
+      try { updateData.profileImage = JSON.parse(updateData.profileImage); } catch (e) {}
+    }
+    if (typeof updateData.resume === "string") {
+      try { updateData.resume = JSON.parse(updateData.resume); } catch (e) {}
+    }
 
     // Handle Profile Image Upload
     if (req.files && req.files.profileImage && req.files.profileImage[0]) {

@@ -40,6 +40,14 @@ export const AdminTemplatePreviewPage = () => {
     }
   };
 
+  const handleBack = () => {
+    if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate('/admin/homepage-template');
+    }
+  };
+
   if (loading) return <PageLoader />;
 
   return (
@@ -50,12 +58,12 @@ export const AdminTemplatePreviewPage = () => {
       </Helmet>
 
       {/* Admin Floating Control Toolbar */}
-      <header className="sticky top-0 z-50 px-6 py-3 bg-slate-900/90 border-b border-slate-800 backdrop-blur-md flex flex-wrap items-center justify-between gap-4 text-white">
+      <header className="sticky top-0 z-[100] px-6 py-3 bg-slate-900 border-b border-slate-800 shadow-xl backdrop-blur-md flex flex-wrap items-center justify-between gap-4 text-white">
         <div className="flex items-center gap-3">
           <button
-            onClick={() => navigate('/admin/homepage-template')}
-            className="p-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition-colors"
-            title="Back to Manager"
+            onClick={handleBack}
+            className="p-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition-colors cursor-pointer relative z-[101]"
+            title="Back to Previous Page"
           >
             <HiArrowLeft className="w-5 h-5" />
           </button>
@@ -117,7 +125,7 @@ export const AdminTemplatePreviewPage = () => {
       </header>
 
       {/* Frame Container */}
-      <main className="p-4 sm:p-8 flex justify-center items-center">
+      <main className={`flex justify-center items-center ${deviceMode === 'desktop' ? 'p-0 w-full' : 'p-4 sm:p-8'}`}>
         <div className={deviceStyles[deviceMode]}>
           <HomeTemplateRenderer template={targetTemplate} data={data} />
         </div>

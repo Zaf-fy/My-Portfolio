@@ -61,6 +61,11 @@ const seedCloudDatabase = async () => {
           publicId: "profile_avatar",
           altText: "Mushraf Mohamed Profile"
         },
+        astralCharacterImage: {
+          url: "/assets/astral-character.jpg",
+          publicId: "astral_character_default",
+          altText: "Mushraf Mohamed Astral Character"
+        },
         resume: {
           url: "/resume.pdf",
           publicId: "resume_pdf",

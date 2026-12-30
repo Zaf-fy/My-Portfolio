@@ -2,17 +2,21 @@ import React, { useState, useEffect, useRef } from 'react';
 import { HiPhotograph, HiX, HiUpload, HiRefresh } from 'react-icons/hi';
 
 export const ImageUploader = ({ label = 'Upload Image', currentUrl, onFileSelect, onRemove, fitMode = 'contain' }) => {
+  const [selectedFile, setSelectedFile] = useState(null);
   const [preview, setPreview] = useState(currentUrl || '');
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef(null);
 
   useEffect(() => {
-    setPreview(currentUrl || '');
-  }, [currentUrl]);
+    if (!selectedFile) {
+      setPreview(currentUrl || '');
+    }
+  }, [currentUrl, selectedFile]);
 
   const handleFile = (file) => {
     if (file && file.type.startsWith('image/')) {
       const blobUrl = URL.createObjectURL(file);
+      setSelectedFile(file);
       setPreview(blobUrl);
       if (onFileSelect) onFileSelect(file);
     }
@@ -52,8 +56,10 @@ export const ImageUploader = ({ label = 'Upload Image', currentUrl, onFileSelect
 
   const handleClear = (e) => {
     e.stopPropagation();
+    setSelectedFile(null);
     setPreview('');
     if (fileInputRef.current) fileInputRef.current.value = '';
+    if (onFileSelect) onFileSelect(null);
     if (onRemove) onRemove();
   };
 

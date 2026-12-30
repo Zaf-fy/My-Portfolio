@@ -19,7 +19,8 @@ import {
   HiUserGroup,
   HiSparkles,
   HiDocumentDownload,
-  HiTemplate
+  HiTemplate,
+  HiPhotograph
 } from 'react-icons/hi';
 
 export const AdminSidebar = ({ isCollapsed, isMobileOpen, setIsMobileOpen }) => {
@@ -71,6 +72,7 @@ export const AdminSidebar = ({ isCollapsed, isMobileOpen, setIsMobileOpen }) => 
       items: [
         { name: 'Website Settings', path: '/admin/settings', icon: HiCog, permission: 'settings' },
         { name: 'Homepage Template', path: '/admin/homepage-template', icon: HiTemplate, permission: 'settings' },
+        { name: 'Astral Backgrounds', path: '/admin/homepage/astral-backgrounds', icon: HiPhotograph, permission: 'settings' },
         { name: 'Experience Settings', path: '/admin/experience-settings', icon: HiSparkles, permission: 'settings' },
         { name: 'Admin Management', path: '/admin/admins', icon: HiUserGroup, superAdminOnly: true },
         { name: 'My Account', path: '/admin/my-account', icon: HiShieldCheck }

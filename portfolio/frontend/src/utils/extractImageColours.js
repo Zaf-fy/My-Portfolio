@@ -5,9 +5,43 @@
 
 const colorCache = new Map();
 
+function getDefaultAstralPalette() {
+  return {
+    primary: '#7c3aed',
+    secondary: '#3b82f6',
+    accent: '#f59e0b',
+    glow: 'rgba(168, 85, 247, 0.4)',
+    shadow: 'rgba(11, 15, 25, 0.8)',
+    textHighlight: '#fef08a'
+  };
+}
+
+function rgbToHex(r, g, b) {
+  return '#' + [r, g, b].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+
+function hexToRgb(hex) {
+  const clean = hex.replace('#', '');
+  const num = parseInt(clean, 16);
+  return {
+    r: (num >> 16) & 255,
+    g: (num >> 8) & 255,
+    b: num & 255
+  };
+}
+
+function blendHex(baseHex, derivedHex, baseWeight) {
+  const b = hexToRgb(baseHex);
+  const d = hexToRgb(derivedHex);
+  const r = Math.round(b.r * baseWeight + d.r * (1 - baseWeight));
+  const g = Math.round(b.g * baseWeight + d.g * (1 - baseWeight));
+  const bl = Math.round(b.b * baseWeight + d.b * (1 - baseWeight));
+  return rgbToHex(r, g, bl);
+}
+
 export const extractImageColours = (imageUrl) => {
   return new Promise((resolve) => {
-    if (!imageUrl) {
+    if (!imageUrl || imageUrl.startsWith('data:')) {
       return resolve(getDefaultAstralPalette());
     }
 
@@ -16,7 +50,9 @@ export const extractImageColours = (imageUrl) => {
     }
 
     const img = new Image();
-    img.crossOrigin = 'Anonymous';
+    if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
+      img.crossOrigin = 'Anonymous';
+    }
     img.src = imageUrl;
 
     img.onload = () => {
@@ -69,39 +105,3 @@ export const extractImageColours = (imageUrl) => {
     };
   });
 };
-
-function getDefaultAstralPalette() {
-  return {
-    primary: '#7c3aed',
-    secondary: '#3b82f6',
-    accent: '#f59e0b',
-    glow: 'rgba(168, 85, 247, 0.4)',
-    shadow: 'rgba(11, 15, 25, 0.8)',
-    textHighlight: '#fef08a'
-  };
-}
-
-function rgbToHex(r, g, b) {
-  return '#' + [r, g, b].map(x => x.toString(16).padStart(2, '0')).join('');
-}
-
-function blendHex(baseHex, derivedHex, baseWeight) {
-  const b = hexToRgb(baseHex);
-  const d = hexToRgb(derivedHex);
-  if (!b || !d) return baseHex;
-  const w = baseWeight;
-  const r = Math.round(b.r * w + d.r * (1 - w));
-  const g = Math.round(b.g * w + d.g * (1 - w));
-  const bl = Math.round(b.b * w + d.b * (1 - w));
-  return rgbToHex(r, g, bl);
-}
-
-function hexToRgb(hex) {
-  const clean = hex.replace('#', '');
-  if (clean.length !== 6) return null;
-  return {
-    r: parseInt(clean.substring(0, 2), 16),
-    g: parseInt(clean.substring(2, 4), 16),
-    b: parseInt(clean.substring(4, 6), 16)
-  };
-}
